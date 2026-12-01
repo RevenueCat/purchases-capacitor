@@ -133,7 +133,9 @@ public class PurchasesPlugin: CAPPlugin, PurchasesDelegate, CAPBridgedPlugin {
         let shouldShowInAppMessagesAutomatically = call.getBool("shouldShowInAppMessagesAutomatically") ?? true
         let entitlementVerificationMode = call.getString("entitlementVerificationMode")
         let diagnosticsEnabled = call.getBool("diagnosticsEnabled") ?? false
-        let automaticDeviceIdentifierCollectionEnabled = call.getBool("automaticDeviceIdentifierCollectionEnabled") ?? true
+        let automaticDeviceIdentifierCollectionEnabled = call.getBool("automaticDeviceIdentifierCollectionEnabled")
+            .map { NSNumber(value: $0) }
+        let deviceIdentifierCollectionMode = call.getString("deviceIdentifierCollectionMode")
         let preferredLocale = call.getString("preferredUILocaleOverride")
         let useExternalPurchaseCustomLinks = call.getBool("useExternalPurchaseCustomLinks") ?? false
         let enableExternalPurchasesInSimulator = call.getBool("enableExternalPurchasesInSimulator") ?? true
@@ -157,7 +159,10 @@ public class PurchasesPlugin: CAPPlugin, PurchasesDelegate, CAPBridgedPlugin {
                                             automaticDeviceIdentifierCollectionEnabled: automaticDeviceIdentifierCollectionEnabled,
                                             preferredLocale: preferredLocale,
                                             useExternalPurchaseCustomLinks: useExternalPurchaseCustomLinks,
-                                            enableExternalPurchasesInSimulator: enableExternalPurchasesInSimulator)
+                                            enableExternalPurchasesInSimulator: enableExternalPurchasesInSimulator,
+                                            iamEnabled: false,
+                                            keychainAccessGroup: nil,
+                                            deviceIdentifierCollectionMode: deviceIdentifierCollectionMode)
         purchases.delegate = self
         call.resolve()
     }

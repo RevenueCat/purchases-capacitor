@@ -2,6 +2,7 @@ import type {
   CustomerInfo,
   CustomerInfoUpdateListener,
   DangerousSettings,
+  DEVICE_IDENTIFIER_COLLECTION_MODE,
   ENTITLEMENT_VERIFICATION_MODE,
   IN_APP_MESSAGE_TYPE,
   IntroEligibility,
@@ -87,6 +88,12 @@ async function checkConfigure(plugin: PurchasesPlugin) {
     apiKey,
     appUserID,
     entitlementVerificationMode: 'DISABLED' as ENTITLEMENT_VERIFICATION_MODE,
+  });
+
+  await plugin.configure({
+    apiKey,
+    appUserID,
+    deviceIdentifierCollectionMode: 'MANUAL_ONLY' as DEVICE_IDENTIFIER_COLLECTION_MODE,
   });
 
   await plugin.configure({

@@ -15,6 +15,7 @@ import {
   LOG_LEVEL,
   IN_APP_MESSAGE_TYPE,
   ENTITLEMENT_VERIFICATION_MODE,
+  DEVICE_IDENTIFIER_COLLECTION_MODE,
   PURCHASES_ARE_COMPLETED_BY_TYPE,
   STOREKIT_VERSION,
   VERIFICATION_RESULT,
@@ -181,6 +182,17 @@ function checkEntitlementVerificationMode(mode: ENTITLEMENT_VERIFICATION_MODE): 
     case ENTITLEMENT_VERIFICATION_MODE.DISABLED:
       return true;
     case ENTITLEMENT_VERIFICATION_MODE.INFORMATIONAL:
+      return true;
+  }
+}
+
+function checkDeviceIdentifierCollectionMode(mode: DEVICE_IDENTIFIER_COLLECTION_MODE): boolean {
+  switch (mode) {
+    case DEVICE_IDENTIFIER_COLLECTION_MODE.AUTOMATIC:
+      return true;
+    case DEVICE_IDENTIFIER_COLLECTION_MODE.FUNCTIONAL:
+      return true;
+    case DEVICE_IDENTIFIER_COLLECTION_MODE.MANUAL_ONLY:
       return true;
   }
 }

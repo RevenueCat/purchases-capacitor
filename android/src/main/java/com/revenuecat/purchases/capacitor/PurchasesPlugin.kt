@@ -112,6 +112,7 @@ class PurchasesPlugin : Plugin() {
         val pendingTransactionsForPrepaidPlansEnabled = call.getBoolean("pendingTransactionsForPrepaidPlansEnabled")
         val diagnosticsEnabled = call.getBoolean("diagnosticsEnabled")
         val automaticDeviceIdentifierCollectionEnabled = call.getBoolean("automaticDeviceIdentifierCollectionEnabled")
+        val deviceIdentifierCollectionMode = call.getString("deviceIdentifierCollectionMode")
         val preferredLocale = call.getString("preferredUILocaleOverride")
         val dangerousSettings = DangerousSettings()
         val forceAllowTestStoreInReleaseBuilds = call.getObject("dangerousSettings")
@@ -134,6 +135,7 @@ class PurchasesPlugin : Plugin() {
             diagnosticsEnabled = diagnosticsEnabled,
             automaticDeviceIdentifierCollectionEnabled = automaticDeviceIdentifierCollectionEnabled,
             preferredLocale = preferredLocale,
+            deviceIdentifierCollectionMode = deviceIdentifierCollectionMode,
         )
         Purchases.sharedInstance.updatedCustomerInfoListener = UpdatedCustomerInfoListener { customerInfo ->
             lastSeenCustomerInfo = customerInfo
