@@ -775,7 +775,7 @@ getEligibleWinBackOffersForProduct(options: GetEligibleWinBackOffersForProductOp
 ```
 
 iOS only, requires iOS 18.0 or greater with StoreKit 2. Use this function to retrieve
-the eligible `PurchasesWinBackOffer`s that a subscriber is eligible for for a
+the eligible `PurchasesWinBackOffer`s that a subscriber is eligible for a
 given <a href="#purchasesstoreproduct">`PurchasesStoreProduct`</a>.
 
 | Param         | Type                                                                                                            |
@@ -794,7 +794,7 @@ getEligibleWinBackOffersForPackage(options: GetEligibleWinBackOffersForPackageOp
 ```
 
 iOS only, requires iOS 18.0 or greater with StoreKit 2. Use this function to retrieve
-the eligible `PurchasesWinBackOffer`s that a subscriber is eligible for for a
+the eligible `PurchasesWinBackOffer`s that a subscriber is eligible for a
 given `PurchasesStorePackage`.
 
 | Param         | Type                                                                                                            |

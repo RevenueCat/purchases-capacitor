@@ -585,11 +585,11 @@ export interface PurchasesPlugin {
 
   /**
    * iOS only, requires iOS 18.0 or greater with StoreKit 2. Use this function to retrieve
-   * the eligible `PurchasesWinBackOffer`s that a subscriber is eligible for for a
+   * the eligible `PurchasesWinBackOffer`s that a subscriber is eligible for a
    * given `PurchasesStoreProduct`.
    *
    * @returns { Promise<{ eligibleWinBackOffers: PurchasesWinBackOffer[] }> } A dictionary containing an array of `PurchasesWinBackOffer`s that
-   * the subscriber is eligible for for the given `PurchasesStoreProduct`.
+   * the subscriber is eligible for the given `PurchasesStoreProduct`.
    * The promise will be rejected if called on an unsupported platform (Android or iOS < 18), or if called on iOS 18+ with StoreKit 1.
    * The promise will also be rejected if configure has not been called yet.
    */
@@ -599,11 +599,11 @@ export interface PurchasesPlugin {
 
   /**
    * iOS only, requires iOS 18.0 or greater with StoreKit 2. Use this function to retrieve
-   * the eligible `PurchasesWinBackOffer`s that a subscriber is eligible for for a
+   * the eligible `PurchasesWinBackOffer`s that a subscriber is eligible for a
    * given `PurchasesStorePackage`.
    *
    * @returns { Promise<{ eligibleWinBackOffers: PurchasesWinBackOffer[] }> } An array of `PurchasesWinBackOffer`s that
-   * the subscriber is eligible for for the given `PurchasesStorePackage`.
+   * the subscriber is eligible for the given `PurchasesStorePackage`.
    * The promise will be rejected if called on an unsupported platform (Android or iOS < 18), or if called on iOS 18+ with StoreKit 1.
    * The promise will also be rejected if configure has not been called yet.
    */
