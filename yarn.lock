@@ -742,10 +742,10 @@
   dependencies:
     "@tybys/wasm-util" "^0.10.3"
 
-"@revenuecat/purchases-typescript-internal-esm@21.3.0":
-  version "21.3.0"
-  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-typescript-internal-esm/-/purchases-typescript-internal-esm-21.3.0.tgz#95098fabdf8306440faf99ee01d1953dac37aea2"
-  integrity sha512-8sR6mP2b4XD2528UDktqFm7dCgTqynbhEX9bfSLb2WeL6XEWG4QyDghI/CLnBI64cGjuK4WvJ8jqm7P4InLY+Q==
+"@revenuecat/purchases-typescript-internal-esm@21.4.0":
+  version "21.4.0"
+  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-typescript-internal-esm/-/purchases-typescript-internal-esm-21.4.0.tgz#ee54ed93f578e156d28b49e2ed9bffb184242bef"
+  integrity sha512-Xug2FJ8J9GK+OM2YqXvtnkDyIffgMAcCLPwLOz7xpoB3T7oW2xneMkpqv5WKDLB0OJ6QAYZFJ3UWzFrUEE4jfg==
 
 "@rollup/plugin-node-resolve@^16.0.1":
   version "16.0.3"
