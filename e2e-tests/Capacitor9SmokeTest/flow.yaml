@@ -1,0 +1,7 @@
+appId: com.revenuecat.capacitor9smoke
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: CAPACITOR9_SMOKE_PASSED
+    timeout: 30000
