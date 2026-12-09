@@ -16,13 +16,13 @@ The RevenueCat SDK for Capacitor. It wraps StoreKit and Google Play Billing and 
 | Android compile SDK | API 35 |
 | Kotlin | 2.1.0 |
 
-Capacitor 8 projects already meet the Android compile SDK and Kotlin minimums. The UI package has the same minimums as the core package.
+The SDK supports Capacitor 8 and 9. Projects on either version already meet the Android compile SDK and Kotlin minimums. The UI package has the same minimums as the core package.
 
 Web isn't supported. In a browser, `Purchases` methods reject with the string `Web not supported in this plugin.` unless you turn on mocked results with `Purchases.setMockWebResults`.
 
 ## Installation
 
-The SDK requires Swift Package Manager (SPM) on iOS. In Capacitor 8, `npx cap add ios` creates an SPM project by default. If your iOS project uses CocoaPods, [migrate it to SPM](https://www.revenuecat.com/docs/sdk-guides/capacitor-cocoapods-to-spm-migration?utm_source=github&utm_medium=sdk_readme&utm_content=purchases-capacitor) before you add or upgrade the SDK.
+The SDK requires Swift Package Manager (SPM) on iOS. In Capacitor 8 and 9, `npx cap add ios` creates an SPM project by default. If your iOS project uses CocoaPods, [migrate it to SPM](https://www.revenuecat.com/docs/sdk-guides/capacitor-cocoapods-to-spm-migration?utm_source=github&utm_medium=sdk_readme&utm_content=purchases-capacitor) before you add or upgrade the SDK.
 
 Install the SDK from npm and sync your native projects:
 
