@@ -1,6 +1,6 @@
 {
   "name": "@revenuecat/purchases-capacitor-ui",
-  "version": "15.1.0",
+  "version": "15.2.0",
   "packageManager": "yarn@1.22.22",
   "description": "UI components for RevenueCat Capacitor SDK",
   "main": "dist/esm/index.js",
@@ -69,7 +69,7 @@
   },
   "peerDependencies": {
     "@capacitor/core": ">=8.0.0",
-    "@revenuecat/purchases-capacitor": "15.1.0"
+    "@revenuecat/purchases-capacitor": "15.2.0"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
