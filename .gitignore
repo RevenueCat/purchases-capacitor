@@ -68,6 +68,7 @@ package-lock.json
 yarn.lock
 !/yarn.lock
 !/purchases-capacitor-ui/yarn.lock
+!/e2e-tests/MaestroTestApp/package-lock.json
 
 # fastlane
 report.xml

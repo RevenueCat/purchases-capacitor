@@ -4,13 +4,17 @@ A minimal Capacitor app used by Maestro end-to-end tests to verify RevenueCat SD
 
 ## Prerequisites
 
-- Node.js & npm
-- Xcode (iOS) / Android Studio (Android)
+- Node.js 24+ & npm (required by Capacitor 9)
+- Xcode 27+ (iOS) / Android Studio (Android)
 - [Maestro](https://maestro.mobile.dev/) CLI
 
 ## Setup
 
+Build both packages first, by running `yarn build` in the repository root and in
+`purchases-capacitor-ui`. Then, from this folder:
+
 ```bash
+rm -rf node_modules/@revenuecat
 npm install
 npm run build
 npx cap sync
@@ -107,5 +111,11 @@ The existing CI Maestro suite discovers both flows through `e2e_tests/*`.
 ## Dependencies
 
 `@revenuecat/purchases-capacitor` and `@revenuecat/purchases-capacitor-ui` are
-referenced as local `file:` dependencies so the E2E tests always exercise the code
-on the current branch, not a published npm version.
+referenced as local `file:` dependencies so the E2E tests exercise the code on the
+current branch, not a published npm version.
+
+`.npmrc` installs them as packed copies, because Capacitor 9's sync would otherwise
+rewrite the repository's own `Package.swift` files through a symlink. npm doesn't
+refresh those copies when the sources change, so after changing either package,
+rebuild it and repeat the setup steps. Make native changes in the repository's
+`android/` and `ios/` folders, not in the copies the app's native projects point at.

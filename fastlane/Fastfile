@@ -186,16 +186,13 @@ desc "Build purchase tester"
 lane :build_purchase_tester do |options|
   Dir.chdir(get_root_folder) do
     sh("yarn install --frozen-lockfile && yarn build")
-    sh("yarn link")
   end
   Dir.chdir(File.expand_path('purchases-capacitor-ui', get_root_folder)) do
     sh("yarn install --frozen-lockfile && yarn build")
-    sh("yarn link")
   end
   Dir.chdir(File.expand_path('example/purchase-tester', get_root_folder)) do
-    sh("yarn link @revenuecat/purchases-capacitor")
-    sh("yarn link @revenuecat/purchases-capacitor-ui")
-    sh("yarn && yarn build")
+    # npm doesn't refresh the packed copies of the local packages when their sources change.
+    sh("rm -rf node_modules/@revenuecat && npm install && npm run build")
   end
 end
 
@@ -314,6 +311,8 @@ lane :build_maestro_test_app do |options|
     sh("yarn install --frozen-lockfile && yarn build")
   end
   Dir.chdir(File.expand_path('e2e-tests/MaestroTestApp', get_root_folder)) do
+    # npm doesn't refresh the packed copies of the local packages when their sources change.
+    sh("rm -rf node_modules/@revenuecat")
     sh("npm install")
     sh("npm run build")
     sh("npx cap sync #{platform}")
