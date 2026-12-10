@@ -16,7 +16,11 @@ const LaunchArgs = registerPlugin<LaunchArgsPlugin>('LaunchArgs');
 async function init() {
   try {
     await Purchases.setLogLevel({ level: LOG_LEVEL.DEBUG });
-    await Purchases.configure({ apiKey: API_KEY });
+    await Purchases.configure({
+      apiKey: API_KEY,
+      // The Android suite runs on a release build.
+      dangerousSettings: { forceAllowTestStoreInReleaseBuilds: true },
+    });
 
     let testFlow: string | null = null;
     try {
