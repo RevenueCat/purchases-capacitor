@@ -10,7 +10,7 @@ use_frameworks!
 install! 'cocoapods', :disable_input_output_paths => true
 
 target 'CocoapodsInstallationTest' do
-  phc_version = '21.7.0'
+  phc_version = '21.7.1'
   native_ios_version = '5.107.0'
   pod 'RevenueCat', :git => 'https://github.com/RevenueCat/purchases-ios.git', :tag => native_ios_version
   pod 'RevenueCatUI', :git => 'https://github.com/RevenueCat/purchases-ios.git', :tag => native_ios_version

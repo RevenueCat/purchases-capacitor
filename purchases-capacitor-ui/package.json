@@ -65,7 +65,7 @@
     "extract-api": "api-extractor run --local --verbose"
   },
   "dependencies": {
-    "@revenuecat/purchases-typescript-internal-esm": "21.7.0"
+    "@revenuecat/purchases-typescript-internal-esm": "21.7.1"
   },
   "peerDependencies": {
     "@capacitor/core": ">=8.0.0",
