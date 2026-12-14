@@ -11,7 +11,11 @@ import type {
 } from '@revenuecat/purchases-typescript-internal-esm';
 import { PAYWALL_RESULT } from '@revenuecat/purchases-typescript-internal-esm';
 
-/** How the native SDK presents the flow selected by a checkpoint. */
+/**
+ * How the native SDK presents the flow selected by a checkpoint.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
 export enum FLOW_PRESENTATION_MODE {
   /** Let the native SDK choose how to present the flow. */
   DEFAULT = 'DEFAULT',
@@ -21,19 +25,31 @@ export enum FLOW_PRESENTATION_MODE {
   MODAL_SHEET = 'MODAL_SHEET',
 }
 
-/** An entitlement that became active during a checkpoint flow. */
+/**
+ * An entitlement that became active during a checkpoint flow.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
 export interface ObtainedEntitlement {
   /** Details of the entitlement that became active. */
   entitlementInfo: PurchasesEntitlementInfo;
 }
 
-/** A product whose purchase was newly reported during a checkpoint flow. */
+/**
+ * A product whose purchase was newly reported during a checkpoint flow.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
 export interface ObtainedProduct {
   /** Store details of the product. */
   product: PurchasesStoreProduct;
 }
 
-/** Entitlements and products obtained during a completed checkpoint flow. */
+/**
+ * Entitlements and products obtained during a completed checkpoint flow.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
 export interface FlowResult {
   /** Entitlements active after the flow that were not active before it started. */
   obtainedEntitlements: ObtainedEntitlement[];
@@ -41,7 +57,11 @@ export interface FlowResult {
   obtainedProducts: ObtainedProduct[];
 }
 
-/** The flow result and customer information delivered when a checkpoint passes. */
+/**
+ * The flow result and customer information delivered when a checkpoint passes.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
 export interface CheckpointResult {
   /** Result of the completed flow, or null if no flow needed to be presented. */
   flow: FlowResult | null;
@@ -49,7 +69,11 @@ export interface CheckpointResult {
   customer: CustomerInfo;
 }
 
-/** Optional settings for a checkpoint flow. */
+/**
+ * Optional settings for a checkpoint flow.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
 export interface CheckpointParams {
   /** Custom values for checkpoint targeting and the presented flow. Supports strings, numbers and booleans. */
   customVariables?: Record<string, string | number | boolean>;
@@ -59,8 +83,6 @@ export interface CheckpointParams {
 
 export interface RevenueCatUIPlugin {
   /**
-   * **Experimental, invite-only API.**
-   *
    * Starts a checkpoint configured in the RevenueCat dashboard.
    * Requires Purchases to be configured and a native iOS 15+ or Android build.
    *
@@ -72,6 +94,8 @@ export interface RevenueCatUIPlugin {
    * Await this method to finish setup and receive a function that stops listening for the callback.
    * Call that function when the screen closes. It is safe to call more than once.
    * Stopping the callback does not dismiss the flow or pass the checkpoint. Setup errors reject the promise.
+   *
+   * @experimental This API is experimental and may be changed or removed in a future release.
    *
    * @param identifier - Checkpoint identifier configured in the RevenueCat dashboard.
    * @param onPassed - Callback to continue the app, with customer information and any completed flow result.

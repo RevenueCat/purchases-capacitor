@@ -19,6 +19,10 @@ export class RevenueCatUIWeb extends WebPlugin implements RevenueCatUIPlugin {
     super();
   }
 
+  /**
+   * Checkpoints require a native build, including when mock web results are enabled.
+   * @experimental This API is experimental and may be changed or removed in a future release.
+   */
   async checkpoint(
     _identifier: string,
     _onPassed: (result: CheckpointResult) => void,

@@ -30,6 +30,7 @@ import {
   PaywallPresentationConfiguration as PaywallPresentationConfigurationPresets,
   PURCHASE_LOGIC_RESULT,
   PaywallResultEnum,
+  RevenueCatUI,
 } from '@revenuecat/purchases-capacitor-ui';
 
 async function checkPresentPaywall(plugin: RevenueCatUIPlugin) {
@@ -204,7 +205,8 @@ async function checkCombinedOptions(plugin: RevenueCatUIPlugin) {
   });
 }
 
-async function checkCheckpoint(plugin: RevenueCatUIPlugin) {
+// Experimental APIs use the regular package exports without an opt-in.
+async function checkCheckpoint(plugin: RevenueCatUIPlugin = RevenueCatUI) {
   const remove: () => Promise<void> = await plugin.checkpoint(
     'upgrade',
     (result: CheckpointResult) => {

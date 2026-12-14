@@ -97,10 +97,16 @@ import { RevenueCatUI } from '@revenuecat/purchases-capacitor-ui';
 await RevenueCatUI.presentCustomerCenter();
 ```
 
-### Checkpoints (experimental, invite-only)
+### Checkpoints (experimental)
 
 > [!WARNING]
-> **Experimental, invite-only API.**
+> **Experimental API.** This API may be changed or removed in a future release.
+
+Checkpoints still requires access enabled for your RevenueCat project. The experimental
+label does not enable service access. TypeScript uses the regular package exports below;
+no opt-in annotation or import change is needed. This applies to `checkpoint()`,
+`CheckpointParams`, `CheckpointResult`, `FlowResult`, `ObtainedEntitlement`,
+`ObtainedProduct`, and `FLOW_PRESENTATION_MODE`.
 
 A checkpoint gates navigation with a dashboard-defined flow. Configure Purchases first.
 Requires iOS 15+ or Android; web is unsupported, including mock web mode.

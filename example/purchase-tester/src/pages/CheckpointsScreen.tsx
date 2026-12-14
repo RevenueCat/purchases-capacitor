@@ -56,7 +56,7 @@ const CheckpointsScreen: React.FC = () => {
         <IonTitle>Checkpoints</IonTitle>
       </IonToolbar></IonHeader>
       <IonContent className="ion-padding">
-        <p>Experimental, invite-only. Configure Purchases on the home screen first. Native dialogs handle errors.</p>
+        <p>Experimental API. Project access is required. Configure Purchases on the home screen first. Native dialogs handle errors.</p>
         <IonItem><IonLabel position="stacked">Checkpoint identifier</IonLabel>
           <IonInput value={identifier} onIonInput={event => setIdentifier(event.detail.value ?? '')} />
         </IonItem>
