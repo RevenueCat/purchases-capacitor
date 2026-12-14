@@ -11,7 +11,12 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.revenuecat.purchases.PresentedOfferingContext
 import com.revenuecat.purchases.hybridcommon.ui.CheckpointListener
+import com.revenuecat.purchases.hybridcommon.ui.cancelErrorDialogs
+import com.revenuecat.purchases.hybridcommon.ui.completePaywallPresentation as completeNativePaywallPresentation
+import com.revenuecat.purchases.hybridcommon.ui.detachCheckpoint
+import com.revenuecat.purchases.hybridcommon.ui.invalidateCheckpointPresentations
 import com.revenuecat.purchases.hybridcommon.ui.presentCheckpoint
+import com.revenuecat.purchases.hybridcommon.ui.resolveErrorDialog as resolveNativeErrorDialog
 import com.revenuecat.purchases.hybridcommon.ui.PaywallListenerWrapper
 import com.revenuecat.purchases.hybridcommon.ui.PaywallResultListener
 import com.revenuecat.purchases.hybridcommon.ui.PaywallSource
@@ -20,6 +25,9 @@ import com.revenuecat.purchases.hybridcommon.ui.HybridPurchaseLogicBridge
 import com.revenuecat.purchases.hybridcommon.ui.presentPaywallFromFragment
 import com.revenuecat.purchases.ui.revenuecatui.customercenter.ShowCustomerCenter
 import org.json.JSONObject
+
+private const val PAYWALL_PRESENTATION_EVENT = "checkpointPaywallPresentation"
+private const val ERROR_DIALOG_REQUESTED_EVENT = "checkpointErrorDialogRequested"
 
 @CapacitorPlugin(name = "RevenueCatUI")
 class RevenueCatUIPlugin : Plugin(), PaywallResultListener {
@@ -69,8 +77,8 @@ class RevenueCatUIPlugin : Plugin(), PaywallResultListener {
                 callId = callId,
                 customVariables = variables,
                 presentationMode = call.getString("presentationMode"),
-                useCustomPaywallPresenter = false,
-                hasErrorDialogFactory = false,
+                useCustomPaywallPresenter = call.getBoolean("useCustomPresenter") ?: false,
+                hasErrorDialogFactory = call.getBoolean("hasErrorDialogFactory") ?: false,
                 listener = object : CheckpointListener {
                     override fun onCheckpointPassed(result: Map<String, Any?>) {
                         if (!destroyed) {
@@ -85,6 +93,31 @@ class RevenueCatUIPlugin : Plugin(), PaywallResultListener {
                         setupFailed = true
                         call.reject(message, code)
                     }
+
+                    // A page reload removes every listener, so nothing in JS can answer these requests anymore.
+                    override fun onPaywallPresentationRequested(requestId: String, params: Map<String, Any?>) {
+                        if (destroyed || !hasListeners(PAYWALL_PRESENTATION_EVENT)) {
+                            completeNativePaywallPresentation(requestId, "NAVIGATED_BACK")
+                            return
+                        }
+                        notifyListeners(PAYWALL_PRESENTATION_EVENT, JSObject().apply {
+                            put("callId", callId)
+                            put("requestId", requestId)
+                            put("params", JSONObject(params))
+                        })
+                    }
+
+                    override fun onErrorDialogRequested(requestId: String, error: Map<String, Any?>) {
+                        if (destroyed || !hasListeners(ERROR_DIALOG_REQUESTED_EVENT)) {
+                            resolveNativeErrorDialog(requestId, mapOf("type" to "useDefault"))
+                            return
+                        }
+                        notifyListeners(ERROR_DIALOG_REQUESTED_EVENT, JSObject().apply {
+                            put("callId", callId)
+                            put("requestId", requestId)
+                            put("error", JSONObject(error))
+                        })
+                    }
                 }
             )
             // PHC reports startup failures synchronously. Passing the checkpoint is a separate event.
@@ -92,8 +125,65 @@ class RevenueCatUIPlugin : Plugin(), PaywallResultListener {
         }
     }
 
+    @PluginMethod
+    fun completePaywallPresentation(call: PluginCall) {
+        val requestId = call.getString("requestId") ?: return call.reject("Missing requestId", "BAD_ARGS")
+        val result = call.getString("result") ?: "NAVIGATED_BACK"
+        bridge.executeOnMainThread {
+            completeNativePaywallPresentation(requestId, result)
+            call.resolve()
+        }
+    }
+
+    @PluginMethod
+    fun resolveErrorDialog(call: PluginCall) {
+        val requestId = call.getString("requestId") ?: return call.reject("Missing requestId", "BAD_ARGS")
+        val message = call.getString("message")
+        val buttonTitle = call.getString("buttonTitle")
+        val outcome = mapOf(
+            "type" to (call.getString("type") ?: "useDefault"),
+            "dialog" to if (message != null && buttonTitle != null) {
+                mapOf("message" to message, "buttonTitle" to buttonTitle)
+            } else {
+                null
+            },
+        )
+        bridge.executeOnMainThread {
+            resolveNativeErrorDialog(requestId, outcome)
+            call.resolve()
+        }
+    }
+
+    @PluginMethod
+    fun detachPaywallPresenter(call: PluginCall) {
+        val callId = call.getString("callId") ?: return call.reject("Missing callId", "BAD_ARGS")
+        val activeRequestId = call.getString("activeRequestId")
+        bridge.executeOnMainThread {
+            detachCheckpoint(callId, activeRequestId)
+            call.resolve()
+        }
+    }
+
+    @PluginMethod
+    fun detachErrorDialogFactory(call: PluginCall) {
+        val callId = call.getString("callId") ?: return call.reject("Missing callId", "BAD_ARGS")
+        bridge.executeOnMainThread {
+            cancelErrorDialogs(callId)
+            call.resolve()
+        }
+    }
+
+    // The bridge calls this when the page navigates or reloads. Nothing in the old page can answer
+    // pending presenter requests, so back them out or later checkpoints are ignored.
+    override fun removeAllListeners() {
+        super.removeAllListeners()
+        invalidateCheckpointPresentations()
+    }
+
     override fun handleOnDestroy() {
         destroyed = true
+        // Nothing will answer pending presentation requests once the plugin is gone.
+        invalidateCheckpointPresentations()
         super.handleOnDestroy()
     }
 

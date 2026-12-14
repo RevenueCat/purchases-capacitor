@@ -5,6 +5,7 @@ import { PAYWALL_RESULT } from '@revenuecat/purchases-typescript-internal-esm';
 import type {
   CheckpointParams,
   CheckpointResult,
+  PaywallPresenter,
   PaywallResult,
   PresentPaywallIfNeededOptions,
   PresentPaywallOptions,
@@ -29,6 +30,14 @@ export class RevenueCatUIWeb extends WebPlugin implements RevenueCatUIPlugin {
     _params?: CheckpointParams,
   ): Promise<() => Promise<void>> {
     throw this.unimplemented('Checkpoints require a native iOS or Android build.');
+  }
+
+  /**
+   * Stores nothing because checkpoints require a native build.
+   * @experimental This API is experimental and may be changed or removed in a future release.
+   */
+  setPaywallPresenter(_presenter: PaywallPresenter | null): void {
+    return;
   }
 
   async setMockWebResults(options: { shouldMockWebResults: boolean }): Promise<void> {

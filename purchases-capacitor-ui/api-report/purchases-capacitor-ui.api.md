@@ -24,8 +24,36 @@ export const ANDROID_PAYWALL_PRESENTATION_STYLE: {
 export type AndroidPaywallPresentationStyle = (typeof ANDROID_PAYWALL_PRESENTATION_STYLE)[keyof typeof ANDROID_PAYWALL_PRESENTATION_STYLE];
 
 // @public
+export interface CheckpointError {
+    code: number;
+    kind: CheckpointErrorKind;
+    message: string;
+}
+
+// @public
+export interface CheckpointErrorDialog {
+    message: string;
+    primaryButtonTitle: string;
+}
+
+// @public
+export type CheckpointErrorDialogOutcome = {
+    type: 'show';
+    dialog: CheckpointErrorDialog;
+} | {
+    type: 'useDefault';
+} | {
+    type: 'suppress';
+};
+
+// @public
+export type CheckpointErrorKind = 'flowCouldNotBeShown' | 'flowActionFailed' | 'flowResultSyncFailed';
+
+// @public
 export interface CheckpointParams {
     customVariables?: Record<string, string | number | boolean>;
+    errorDialogFactory?: (error: CheckpointError) => CheckpointErrorDialogOutcome | Promise<CheckpointErrorDialogOutcome>;
+    paywallPresenter?: PaywallPresenter | null;
     presentationMode?: FLOW_PRESENTATION_MODE;
 }
 
@@ -65,6 +93,13 @@ export interface ObtainedEntitlement {
 // @public
 export interface ObtainedProduct {
     product: PurchasesStoreProduct;
+}
+
+// @public
+export enum PAYWALL_PRESENTATION_RESULT {
+    CLOSED = "CLOSED",
+    CONTINUED = "CONTINUED",
+    NAVIGATED_BACK = "NAVIGATED_BACK"
 }
 
 export { PAYWALL_RESULT }
@@ -114,6 +149,17 @@ export const PaywallPresentationConfiguration: {
     readonly FULL_SCREEN: PaywallPresentationConfiguration;
     readonly DEFAULT: PaywallPresentationConfiguration;
 };
+
+// @public
+export interface PaywallPresentationParams {
+    checkpointIdentifier: string;
+    customVariables: Record<string, string | number | boolean>;
+    offering: PurchasesOffering;
+    presentationMode: FLOW_PRESENTATION_MODE;
+}
+
+// @public
+export type PaywallPresenter = (params: PaywallPresentationParams, completion: (result: PAYWALL_PRESENTATION_RESULT) => void) => void | Promise<void>;
 
 // @public (undocumented)
 export interface PaywallResult {
@@ -179,6 +225,7 @@ export interface RevenueCatUIPlugin {
     setMockWebResults?(options: {
         shouldMockWebResults: boolean;
     }): Promise<void>;
+    setPaywallPresenter(presenter: PaywallPresenter | null): void;
 }
 
 // (No @packageDocumentation comment for this package)

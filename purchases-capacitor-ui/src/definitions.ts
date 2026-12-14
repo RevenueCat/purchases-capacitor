@@ -79,6 +79,21 @@ export interface CheckpointParams {
   customVariables?: Record<string, string | number | boolean>;
   /** How to present the flow. Defaults to FLOW_PRESENTATION_MODE.DEFAULT. */
   presentationMode?: FLOW_PRESENTATION_MODE;
+  /**
+   * Chooses custom dialog content, the SDK's default dialog, or no dialog for each error,
+   * including synchronization errors after a custom paywall presenter completes.
+   * May return a promise. The SDK waits for the result; a pending promise delays error handling.
+   * Throwing, rejecting, or returning an invalid outcome uses the SDK's default dialog.
+   *
+   * @experimental This API is experimental and may be changed or removed in a future release.
+   */
+  errorDialogFactory?: (error: CheckpointError) => CheckpointErrorDialogOutcome | Promise<CheckpointErrorDialogOutcome>;
+  /**
+   * Overrides the global presenter. Use `undefined` for the global default or `null` for the SDK presenter.
+   *
+   * @experimental This API is experimental and may be changed or removed in a future release.
+   */
+  paywallPresenter?: PaywallPresenter | null;
 }
 
 export interface RevenueCatUIPlugin {
@@ -107,6 +122,18 @@ export interface RevenueCatUIPlugin {
     onPassed: (result: CheckpointResult) => void,
     params?: CheckpointParams,
   ): Promise<() => Promise<void>>;
+
+  /**
+   * Sets the default app-owned presenter for checkpoint-selected offerings. A per-checkpoint
+   * `paywallPresenter` overrides this handler. Pass `null` to restore the SDK presenter.
+   * Changes affect future checkpoint calls. Each call captures its presenter when `checkpoint` is called,
+   * even if presentation starts after the global presenter changes.
+   *
+   * @experimental This API is experimental and may be changed or removed in a future release.
+   *
+   * @param presenter - The presenter to use, or null for the SDK presenter.
+   */
+  setPaywallPresenter(presenter: PaywallPresenter | null): void;
 
   /**
    * Presents a paywall configured in the RevenueCat dashboard.
@@ -350,3 +377,86 @@ export interface PaywallResult {
    */
   result: PAYWALL_RESULT;
 }
+
+/**
+ * What kind of failure the native SDK needs an error dialog for.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
+export type CheckpointErrorKind = 'flowCouldNotBeShown' | 'flowActionFailed' | 'flowResultSyncFailed';
+
+/**
+ * A checkpoint error passed to {@link CheckpointParams.errorDialogFactory}.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
+export interface CheckpointError {
+  /** What kind of failure happened. */
+  kind: CheckpointErrorKind;
+  /** The native error code. */
+  code: number;
+  /** The native error message. */
+  message: string;
+}
+
+/**
+ * The content of the native error dialog.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
+export interface CheckpointErrorDialog {
+  /** The message shown in the dialog. Must not be empty. */
+  message: string;
+  /** The title of the button that dismisses the dialog. Must not be empty. */
+  primaryButtonTitle: string;
+}
+
+/**
+ * What to do with a checkpoint error. The SDK owns dialog presentation and acknowledgement.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
+export type CheckpointErrorDialogOutcome =
+  { type: 'show'; dialog: CheckpointErrorDialog } | { type: 'useDefault' } | { type: 'suppress' };
+
+/**
+ * How an app-owned checkpoint paywall presentation ended.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
+export enum PAYWALL_PRESENTATION_RESULT {
+  /** The user continued. Permit checkpoint continuation after purchase synchronization. */
+  CONTINUED = 'CONTINUED',
+  /** The user closed the paywall. Permit checkpoint continuation after purchase synchronization. */
+  CLOSED = 'CLOSED',
+  /** The user navigated back. Stop the checkpoint without calling `onPassed`. */
+  NAVIGATED_BACK = 'NAVIGATED_BACK',
+}
+
+/**
+ * What a {@link PaywallPresenter} needs to present a checkpoint-selected offering.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
+export interface PaywallPresentationParams {
+  /** Identifier of the checkpoint that selected the offering. */
+  checkpointIdentifier: string;
+  /** Custom variables passed to the checkpoint. */
+  customVariables: Record<string, string | number | boolean>;
+  /** How the checkpoint asked for the flow to be presented. */
+  presentationMode: FLOW_PRESENTATION_MODE;
+  /** The offering to present. */
+  offering: PurchasesOffering;
+}
+
+/**
+ * Presents a checkpoint-selected offering. Dismiss the app-owned UI, then call completion.
+ * Throwing or rejecting a returned promise reports NAVIGATED_BACK. Resolving a promise alone
+ * does not complete presentation; the completion callback determines the outcome.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
+export type PaywallPresenter = (
+  params: PaywallPresentationParams,
+  completion: (result: PAYWALL_PRESENTATION_RESULT) => void,
+) => void | Promise<void>;

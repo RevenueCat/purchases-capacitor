@@ -4,10 +4,14 @@ import { normalizePurchasesError } from '@revenuecat/purchases-typescript-intern
 import type { PurchasesError } from '@revenuecat/purchases-typescript-internal-esm';
 
 import type {
+  CheckpointError,
+  CheckpointErrorDialogOutcome,
   CheckpointParams,
   CheckpointResult,
   PaywallListener,
   PaywallPresentationConfiguration,
+  PaywallPresentationParams,
+  PaywallPresenter,
   PaywallResult,
   PresentPaywallIfNeededOptions,
   PresentPaywallOptions,
@@ -19,6 +23,7 @@ import {
   FLOW_PRESENTATION_MODE,
   IOS_PAYWALL_PRESENTATION_STYLE,
   ANDROID_PAYWALL_PRESENTATION_STYLE,
+  PAYWALL_PRESENTATION_RESULT,
   PURCHASE_LOGIC_RESULT,
 } from './definitions';
 
@@ -32,7 +37,19 @@ interface RevenueCatUINativePlugin {
     callId: string;
     customVariables?: Record<string, string | number | boolean>;
     presentationMode: FLOW_PRESENTATION_MODE;
+    hasErrorDialogFactory: boolean;
+    useCustomPresenter: boolean;
   }): Promise<void>;
+  completePaywallPresentation(options: { requestId: string; result: PAYWALL_PRESENTATION_RESULT }): Promise<void>;
+  // The dialog is flattened so Android does not have to convert nested JSON objects.
+  resolveErrorDialog(options: {
+    requestId: string;
+    type: CheckpointErrorDialogOutcome['type'];
+    message?: string;
+    buttonTitle?: string;
+  }): Promise<void>;
+  detachPaywallPresenter(options: { callId: string; activeRequestId: string | null }): Promise<void>;
+  detachErrorDialogFactory(options: { callId: string }): Promise<void>;
   presentPaywall(options: {
     offering?: any;
     useFullScreenPresentation?: boolean;
@@ -303,6 +320,32 @@ async function presentWithListenerSupport(
 
 const checkpointCallIdPrefix = `${Date.now()}-${Math.random()}`;
 let nextCheckpointCallId = 0;
+let globalPaywallPresenter: PaywallPresenter | null = null;
+
+const warnCheckpoint = (message: string) => (error: unknown) => console.warn(`[RevenueCatUI] ${message}`, error);
+
+function toErrorDialogOutcome(value: unknown): CheckpointErrorDialogOutcome {
+  if (typeof value === 'object' && value !== null) {
+    const outcome = value as { type?: unknown; dialog?: unknown };
+    if (outcome.type === 'useDefault' || outcome.type === 'suppress') {
+      return { type: outcome.type };
+    }
+    if (outcome.type === 'show' && typeof outcome.dialog === 'object' && outcome.dialog !== null) {
+      const { message, primaryButtonTitle } = outcome.dialog as { message?: unknown; primaryButtonTitle?: unknown };
+      if (
+        typeof message === 'string' &&
+        message.length > 0 &&
+        typeof primaryButtonTitle === 'string' &&
+        primaryButtonTitle.length > 0
+      ) {
+        return { type: 'show', dialog: { message, primaryButtonTitle } };
+      }
+    }
+  }
+  throw new Error(
+    'errorDialogFactory must return a show outcome with non-empty message and primaryButtonTitle, useDefault, or suppress.',
+  );
+}
 
 const RevenueCatUI: RevenueCatUIPlugin = {
   async checkpoint(
@@ -314,37 +357,116 @@ const RevenueCatUI: RevenueCatUIPlugin = {
       throw new Error('[RevenueCatUI] Checkpoints require a native iOS or Android build.');
     }
     const callId = `${checkpointCallIdPrefix}-${++nextCheckpointCallId}`;
+    const paywallPresenter = params.paywallPresenter === undefined ? globalPaywallPresenter : params.paywallPresenter;
+    const { errorDialogFactory } = params;
     let active = true;
+    let detached = false;
+    let activePaywallRequestId: string | null = null;
+    const handles: PluginListenerHandle[] = [];
     let removal: Promise<void> | undefined;
-    // Register before starting: an unconfigured checkpoint identifier may pass immediately.
-    const handle = await nativePlugin.addListener(
-      'checkpointPassed',
-      (event: { callId: string; result: CheckpointResult }) => {
-        if (!active || event.callId !== callId) return;
-        active = false;
-        removal = handle.remove();
-        void removal.catch((error) => console.warn('[RevenueCatUI] Failed to remove checkpoint listener:', error));
-        onPassed(event.result);
-      },
-    );
-    const remove = (): Promise<void> => {
+    const removeListeners = (): Promise<void> => {
       active = false;
-      return (removal ??= handle.remove());
+      return (removal ??= Promise.all(handles.map((handle) => handle.remove())).then(() => undefined));
     };
+    const removeListenersLater = () =>
+      void removeListeners().catch(warnCheckpoint('Failed to remove checkpoint listener:'));
+
     try {
+      // Register before starting: an unconfigured checkpoint identifier may pass immediately.
+      handles.push(
+        await nativePlugin.addListener('checkpointPassed', (event: { callId: string; result: CheckpointResult }) => {
+          if (!active || event.callId !== callId) return;
+          removeListenersLater();
+          onPassed(event.result);
+        }),
+      );
+      if (errorDialogFactory) {
+        handles.push(
+          await nativePlugin.addListener(
+            'checkpointErrorDialogRequested',
+            async (event: { callId: string; requestId: string; error: CheckpointError }) => {
+              if (detached || event.callId !== callId) return;
+              let outcome: CheckpointErrorDialogOutcome = { type: 'useDefault' };
+              try {
+                outcome = toErrorDialogOutcome(await errorDialogFactory(event.error));
+              } catch (error) {
+                warnCheckpoint('Using the default checkpoint error dialog because errorDialogFactory failed:')(error);
+              }
+              if (detached) return;
+              const dialog =
+                outcome.type === 'show'
+                  ? { message: outcome.dialog.message, buttonTitle: outcome.dialog.primaryButtonTitle }
+                  : {};
+              await nativePlugin
+                .resolveErrorDialog({ requestId: event.requestId, type: outcome.type, ...dialog })
+                .catch(warnCheckpoint('Failed to resolve checkpoint error dialog:'));
+            },
+          ),
+        );
+      }
+      if (paywallPresenter) {
+        handles.push(
+          await nativePlugin.addListener(
+            'checkpointPaywallPresentation',
+            (event: { callId: string; requestId: string; params: PaywallPresentationParams }) => {
+              // After detach, native already backed out requests that had not reached the presenter.
+              if (detached || event.callId !== callId) return;
+              activePaywallRequestId = event.requestId;
+              let didComplete = false;
+              const complete = (result: PAYWALL_PRESENTATION_RESULT) => {
+                if (didComplete) return;
+                didComplete = true;
+                activePaywallRequestId = null;
+                void nativePlugin
+                  .completePaywallPresentation({ requestId: event.requestId, result })
+                  .catch(warnCheckpoint('Failed to complete checkpoint paywall presentation:'));
+                if (result === PAYWALL_PRESENTATION_RESULT.NAVIGATED_BACK) {
+                  removeListenersLater();
+                }
+              };
+              const presentationParams = { ...event.params, customVariables: event.params.customVariables ?? {} };
+              try {
+                Promise.resolve(paywallPresenter(presentationParams, complete)).catch(() =>
+                  complete(PAYWALL_PRESENTATION_RESULT.NAVIGATED_BACK),
+                );
+              } catch {
+                complete(PAYWALL_PRESENTATION_RESULT.NAVIGATED_BACK);
+              }
+            },
+          ),
+        );
+      }
       await nativePlugin.checkpoint({
         identifier,
         callId,
         ...(params.customVariables !== undefined ? { customVariables: params.customVariables } : {}),
         presentationMode: params.presentationMode ?? FLOW_PRESENTATION_MODE.DEFAULT,
+        hasErrorDialogFactory: errorDialogFactory !== undefined,
+        useCustomPresenter: paywallPresenter != null,
       });
     } catch (error) {
-      await remove().catch((cleanupError) =>
-        console.warn('[RevenueCatUI] Failed to remove checkpoint listener:', cleanupError),
-      );
+      detached = true;
+      await removeListeners().catch(warnCheckpoint('Failed to remove checkpoint listener:'));
       throw error;
     }
-    return remove;
+
+    return async (): Promise<void> => {
+      const detaching: Promise<void>[] = [];
+      if (!detached) {
+        detached = true;
+        if (paywallPresenter) {
+          detaching.push(nativePlugin.detachPaywallPresenter({ callId, activeRequestId: activePaywallRequestId }));
+        }
+        if (errorDialogFactory) {
+          detaching.push(nativePlugin.detachErrorDialogFactory({ callId }));
+        }
+      }
+      await Promise.all([removeListeners(), ...detaching]);
+    };
+  },
+
+  setPaywallPresenter(presenter: PaywallPresenter | null): void {
+    globalPaywallPresenter = presenter;
   },
 
   async presentPaywall(options?: PresentPaywallOptions): Promise<PaywallResult> {

@@ -47,6 +47,8 @@ it('passes primitive custom variables and the requested presentation mode', asyn
     customVariables: { name: 'Taylor', level: 12, premium: false },
     presentationMode: 'MODAL_FULL_SCREEN',
     callId: expect.any(String),
+    hasErrorDialogFactory: false,
+    useCustomPresenter: false,
   });
   await remove();
 });
@@ -62,6 +64,8 @@ it('routes each result once and detaches before invoking app code', async () => 
     identifier: 'first',
     presentationMode: 'DEFAULT',
     callId: expect.any(String),
+    hasErrorDialogFactory: false,
+    useCustomPresenter: false,
   });
   expect(callId(0)).not.toBe(callId(1));
   emit('unrelated');

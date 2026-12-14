@@ -9,6 +9,10 @@ import type {
 import { PAYWALL_RESULT } from '@revenuecat/purchases-typescript-internal-esm';
 
 import type {
+  CheckpointError,
+  CheckpointErrorDialog,
+  CheckpointErrorDialogOutcome,
+  CheckpointErrorKind,
   CheckpointParams,
   CheckpointResult,
   FlowResult,
@@ -16,6 +20,8 @@ import type {
   ObtainedProduct,
   PaywallListener,
   PaywallPresentationConfiguration,
+  PaywallPresentationParams,
+  PaywallPresenter,
   PaywallResult,
   PresentPaywallIfNeededOptions,
   PresentPaywallOptions,
@@ -29,6 +35,7 @@ import {
   IOS_PAYWALL_PRESENTATION_STYLE,
   PaywallPresentationConfiguration as PaywallPresentationConfigurationPresets,
   PURCHASE_LOGIC_RESULT,
+  PAYWALL_PRESENTATION_RESULT,
   PaywallResultEnum,
   RevenueCatUI,
 } from '@revenuecat/purchases-capacitor-ui';
@@ -233,5 +240,52 @@ async function checkCheckpoint(plugin: RevenueCatUIPlugin = RevenueCatUI) {
   )();
   await (
     await plugin.checkpoint('upgrade', () => {})
+  )();
+}
+
+async function checkCheckpointPresenterAndErrorDialogs(plugin: RevenueCatUIPlugin) {
+  const presenter: PaywallPresenter = (
+    params: PaywallPresentationParams,
+    completion: (result: PAYWALL_PRESENTATION_RESULT) => void,
+  ) => {
+    const checkpointIdentifier: string = params.checkpointIdentifier;
+    const customVariables: Record<string, string | number | boolean> = params.customVariables;
+    const presentationMode: FLOW_PRESENTATION_MODE = params.presentationMode;
+    const offering: PurchasesOffering = params.offering;
+    console.log(checkpointIdentifier, customVariables, presentationMode, offering);
+    completion(PAYWALL_PRESENTATION_RESULT.CONTINUED);
+    completion(PAYWALL_PRESENTATION_RESULT.CLOSED);
+    completion(PAYWALL_PRESENTATION_RESULT.NAVIGATED_BACK);
+  };
+  const asyncPresenter: PaywallPresenter = async () => {};
+  plugin.setPaywallPresenter(presenter);
+  plugin.setPaywallPresenter(asyncPresenter);
+  plugin.setPaywallPresenter(null);
+
+  const errorDialogFactory = (error: CheckpointError): CheckpointErrorDialogOutcome => {
+    const kind: CheckpointErrorKind = error.kind;
+    const code: number = error.code;
+    const message: string = error.message;
+    console.log(kind, code, message);
+    const dialog: CheckpointErrorDialog = { message: 'Try again', primaryButtonTitle: 'OK' };
+    return { type: 'show', dialog };
+  };
+  const params: CheckpointParams = {
+    paywallPresenter: presenter,
+    errorDialogFactory,
+  };
+  const withNullPresenter: CheckpointParams = {
+    paywallPresenter: null,
+    errorDialogFactory: async (): Promise<CheckpointErrorDialogOutcome> => ({ type: 'useDefault' }),
+  };
+  const suppressing: CheckpointParams = { errorDialogFactory: () => ({ type: 'suppress' }) };
+  await (
+    await plugin.checkpoint('upgrade', () => {}, params)
+  )();
+  await (
+    await plugin.checkpoint('upgrade', () => {}, withNullPresenter)
+  )();
+  await (
+    await plugin.checkpoint('upgrade', () => {}, suppressing)
   )();
 }
