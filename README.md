@@ -2185,6 +2185,7 @@ Listener used to receive log messages from the SDK.
 | **`PURCHASE_BELONGS_TO_OTHER_USER`**                                | <code>"40"</code> |
 | **`EXPIRED_WEB_PURCHASE_TOKEN`**                                    | <code>"41"</code> |
 | **`TEST_STORE_SIMULATED_PURCHASE_ERROR`**                           | <code>"42"</code> |
+| **`ITEM_NOT_PURCHASED_ERROR`**                                      | <code>"43"</code> |
 
 
 #### PACKAGE_TYPE
