@@ -336,10 +336,10 @@
   dependencies:
     "@tybys/wasm-util" "^0.10.3"
 
-"@revenuecat/purchases-typescript-internal-esm@21.7.1":
-  version "21.7.1"
-  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-typescript-internal-esm/-/purchases-typescript-internal-esm-21.7.1.tgz#3caf5bab24d6b444d99fb997cc49162250b0e8a8"
-  integrity sha512-akK7eAoqaaFiJCLi68hWHjsTedWwC16T1hAEFowqi01/jKfIr4fggRpKh10FQcdAQGTCFmpfZ3p6udBCoNOdww==
+"@revenuecat/purchases-typescript-internal-esm@21.9.0":
+  version "21.9.0"
+  resolved "https://registry.yarnpkg.com/@revenuecat/purchases-typescript-internal-esm/-/purchases-typescript-internal-esm-21.9.0.tgz#595873bda6db69a80f983f3a59b82b1fbde1ede9"
+  integrity sha512-90fsuMwTat9YoSbZCqZ41O38JEFDgXpRLL6RtoXLu/H4EKL5N5tOKGgeGngh50isFgJ0RiwiQIaciAc+AOzlqg==
 
 "@rollup/rollup-android-arm-eabi@4.62.2":
   version "4.62.2"
