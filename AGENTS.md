@@ -2,6 +2,10 @@
 
 This file provides guidance to AI coding agents when working with code in this repository.
 
+## Where to make changes
+
+RevenueCat employees should make SDK changes in [`RevenueCat/purchases`](https://github.com/RevenueCat/purchases). External contributors should open pull requests in [`RevenueCat/purchases-capacitor`](https://github.com/RevenueCat/purchases-capacitor).
+
 ## Project Overview
 
 RevenueCat's official Capacitor SDK for in-app purchases and subscriptions. This plugin wraps the native iOS and Android SDKs, providing a unified TypeScript API for Capacitor/Ionic apps.
