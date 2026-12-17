@@ -76,6 +76,9 @@ export interface FlowResult {
     obtainedProducts: ObtainedProduct[];
 }
 
+// @public
+export function hasEntitlement(result: CheckpointResult, entitlementIdentifier: string): boolean;
+
 // @public (undocumented)
 export const IOS_PAYWALL_PRESENTATION_STYLE: {
     readonly FULL_SCREEN: "FULL_SCREEN";

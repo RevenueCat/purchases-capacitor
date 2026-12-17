@@ -104,7 +104,7 @@ await RevenueCatUI.presentCustomerCenter();
 
 Checkpoints still requires access enabled for your RevenueCat project. The experimental
 label does not enable service access. TypeScript uses the regular package exports below;
-no opt-in annotation or import change is needed. This applies to `checkpoint()`,
+no opt-in annotation or import change is needed. This applies to `checkpoint()`, `hasEntitlement()`,
 `CheckpointParams`, `CheckpointResult`, `FlowResult`, `ObtainedEntitlement`,
 `ObtainedProduct`, and `FLOW_PRESENTATION_MODE`.
 
@@ -112,7 +112,7 @@ A checkpoint gates navigation with a dashboard-defined flow. Configure Purchases
 Requires iOS 15+ or Android; web is unsupported, including mock web mode.
 
 ```typescript
-import { RevenueCatUI, FLOW_PRESENTATION_MODE } from '@revenuecat/purchases-capacitor-ui';
+import { RevenueCatUI, FLOW_PRESENTATION_MODE, hasEntitlement } from '@revenuecat/purchases-capacitor-ui';
 
 try {
   const remove = await RevenueCatUI.checkpoint(
@@ -120,6 +120,7 @@ try {
     (result) => {
       // Continue only from this callback. result.flow is null if nothing needed presenting.
       console.log(result.customer, result.flow);
+      console.log('Has pro access:', hasEntitlement(result, 'pro'));
     },
     {
       customVariables: { level: 12, premium: false },
@@ -146,6 +147,11 @@ callback. It is safe to call more than once. It does not dismiss the flow or pas
 `CheckpointResult` contains `customer: CustomerInfo` and `flow: FlowResult | null`. A flow
 contains `obtainedEntitlements` (each with `entitlementInfo`) and `obtainedProducts` (each with
 `product`). Presentation modes are `DEFAULT`, `MODAL_FULL_SCREEN`, and `MODAL_SHEET`.
+
+`hasEntitlement(result, 'pro')` checks the exact, case-sensitive identifier in the result's
+active entitlements. It includes access held before the checkpoint and access obtained during
+the flow. Inactive or missing entitlements return `false`. The helper reads the embedded
+customer snapshot without fetching fresh customer information or changing the result.
 
 ## Demo
 

@@ -32,6 +32,7 @@ import type {
 } from '@revenuecat/purchases-capacitor-ui';
 import {
   FLOW_PRESENTATION_MODE,
+  hasEntitlement,
   IOS_PAYWALL_PRESENTATION_STYLE,
   PaywallPresentationConfiguration as PaywallPresentationConfigurationPresets,
   PURCHASE_LOGIC_RESULT,
@@ -217,6 +218,7 @@ async function checkCheckpoint(plugin: RevenueCatUIPlugin = RevenueCatUI) {
   const remove: () => Promise<void> = await plugin.checkpoint(
     'upgrade',
     (result: CheckpointResult) => {
+      const hasPro: boolean = hasEntitlement(result, 'pro');
       const flow: FlowResult | null = result.flow;
       const customer: CustomerInfo = result.customer;
       const entitlements: ObtainedEntitlement[] | undefined = flow?.obtainedEntitlements;

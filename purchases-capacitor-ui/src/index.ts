@@ -526,5 +526,6 @@ const RevenueCatUI: RevenueCatUIPlugin = {
 };
 
 export * from './definitions';
+export { hasEntitlement } from './checkpoints';
 export { PAYWALL_RESULT } from '@revenuecat/purchases-typescript-internal-esm';
 export { RevenueCatUI };

@@ -25,7 +25,7 @@ jest.doMock(require.resolve('@capacitor/core', { paths: [`${__dirname}/../purcha
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { RevenueCatUI, FLOW_PRESENTATION_MODE } = require('../purchases-capacitor-ui/src/index');
+const { RevenueCatUI, FLOW_PRESENTATION_MODE, hasEntitlement } = require('../purchases-capacitor-ui/src/index');
 
 const result = { customer: { originalAppUserId: 'user' }, flow: null };
 const callId = (index = 0) => mockNative.checkpoint.mock.calls[index][0].callId;
@@ -150,4 +150,105 @@ it('starts checkpoints on Android', async () => {
   const remove = await RevenueCatUI.checkpoint('upgrade', jest.fn());
   expect(mockNative.checkpoint).toHaveBeenCalledTimes(1);
   await remove();
+});
+
+describe.each(['ios', 'android'])('checkpoint entitlement lookup on %s', (platform) => {
+  // Plain dictionaries with the shape serialized by Hybrid Common, without class methods.
+  const entitlement = {
+    identifier: 'pro',
+    isActive: true,
+    willRenew: false,
+    periodType: 'NORMAL',
+    latestPurchaseDate: '2026-12-01T00:00:00Z',
+    latestPurchaseDateMillis: 1796083200000,
+    originalPurchaseDate: '2026-12-01T00:00:00Z',
+    originalPurchaseDateMillis: 1796083200000,
+    expirationDate: null,
+    expirationDateMillis: null,
+    store: platform === 'ios' ? 'APP_STORE' : 'PLAY_STORE',
+    productIdentifier: 'lifetime',
+    productPlanIdentifier: null,
+    isSandbox: true,
+    unsubscribeDetectedAt: null,
+    unsubscribeDetectedAtMillis: null,
+    billingIssueDetectedAt: null,
+    billingIssueDetectedAtMillis: null,
+    ownershipType: 'PURCHASED',
+    verification: 'NOT_REQUESTED',
+  };
+
+  const customer = {
+    entitlements: {
+      all: { pro: entitlement, expired: { ...entitlement, identifier: 'expired', isActive: false } },
+      active: { pro: entitlement },
+      verification: 'NOT_REQUESTED',
+    },
+    activeSubscriptions: [],
+    allPurchasedProductIdentifiers: ['lifetime'],
+    latestExpirationDate: null,
+    firstSeen: '2026-12-01T00:00:00Z',
+    originalAppUserId: 'checkpoint-test-user',
+    requestDate: '2026-12-09T00:00:00Z',
+    allExpirationDates: { lifetime: null },
+    allPurchaseDates: { lifetime: '2026-12-01T00:00:00Z' },
+    originalApplicationVersion: null,
+    originalPurchaseDate: null,
+    managementURL: null,
+    nonSubscriptionTransactions: [],
+    subscriptionsByProductIdentifier: {},
+  };
+
+  it.each([
+    ['already active without a flow', null],
+    ['already active with an empty flow', { obtainedEntitlements: [], obtainedProducts: [] }],
+    ['newly active', { obtainedEntitlements: [{ entitlementInfo: entitlement }], obtainedProducts: [] }],
+  ])('checks the customer snapshot for %s and preserves the callback payload', async (_name, flow) => {
+    mockPlatform = platform;
+    const payload = JSON.parse(JSON.stringify({ customer, flow }));
+    const serialized = JSON.stringify(payload);
+    const onPassed = jest.fn((received) => {
+      expect(received).toBe(payload);
+      expect(Object.getPrototypeOf(received)).toBe(Object.prototype);
+      expect(hasEntitlement(received, 'pro')).toBe(true);
+      for (const identifier of [
+        'expired',
+        'missing',
+        'Pro',
+        'PRO',
+        ' pro',
+        'pro ',
+        'toString',
+        'constructor',
+        '__proto__',
+      ]) {
+        expect(hasEntitlement(received, identifier)).toBe(false);
+      }
+      expect(hasEntitlement(JSON.parse(JSON.stringify(received)), 'pro')).toBe(true);
+      expect(JSON.stringify(received)).toBe(serialized);
+      expect(Object.keys(received)).toEqual(['customer', 'flow']);
+    });
+    await RevenueCatUI.checkpoint('upgrade', onPassed);
+    const event = { callId: callId(), result: payload };
+    [...mockListeners].forEach((listener) => {
+      listener(event);
+      listener(event);
+    });
+    expect(onPassed).toHaveBeenCalledTimes(1);
+    expect(mockListeners.size).toBe(0);
+  });
+
+  it('does not grant access from obtained entitlements absent from the active snapshot', () => {
+    const payload = {
+      customer: { ...customer, entitlements: { ...customer.entitlements, active: {} } },
+      flow: { obtainedEntitlements: [{ entitlementInfo: entitlement }], obtainedProducts: [] },
+    };
+    expect(hasEntitlement(payload, 'pro')).toBe(false);
+  });
+
+  it('accepts exact own keys even when they shadow Object prototype properties', () => {
+    const active = JSON.parse(JSON.stringify({ ['__proto__']: entitlement, constructor: entitlement }));
+    const payload = { customer: { ...customer, entitlements: { ...customer.entitlements, active } }, flow: null };
+    expect(hasEntitlement(payload, '__proto__')).toBe(true);
+    expect(hasEntitlement(payload, 'constructor')).toBe(true);
+  });
 });
