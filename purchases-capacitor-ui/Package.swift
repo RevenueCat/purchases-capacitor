@@ -11,7 +11,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", "8.0.0"..<"10.0.0"),
-         .package(url: "https://github.com/RevenueCat/purchases-hybrid-common.git", exact: "22.0.0")
+         .package(url: "https://github.com/RevenueCat/purchases-hybrid-common.git", exact: "22.1.0")
     ],
     targets: [
         .target(
