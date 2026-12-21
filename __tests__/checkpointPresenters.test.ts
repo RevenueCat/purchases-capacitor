@@ -46,6 +46,7 @@ beforeEach(() => {
   mockListeners.clear();
   jest.clearAllMocks();
   RevenueCatUI.setPaywallPresenter(null);
+  RevenueCatUI.setErrorDialogFactory(null);
 });
 
 describe('paywall presenter', () => {
@@ -254,6 +255,52 @@ describe('remove', () => {
 });
 
 describe('error dialog factory', () => {
+  it('captures the app-wide factory before setup and keeps it through replacement and clearing', async () => {
+    const first = jest.fn(() => ({ type: 'suppress' }));
+    const second = jest.fn(async () => ({ type: 'useDefault' }));
+    RevenueCatUI.setErrorDialogFactory(first);
+    const startingFirst = RevenueCatUI.checkpoint('first', jest.fn());
+    RevenueCatUI.setErrorDialogFactory(second);
+    const startingSecond = RevenueCatUI.checkpoint('second', jest.fn(), { errorDialogFactory: undefined });
+    RevenueCatUI.setErrorDialogFactory(null);
+    await Promise.all([startingFirst, startingSecond]);
+    await RevenueCatUI.checkpoint('third', jest.fn());
+
+    expect(mockNative.checkpoint.mock.calls.map(([options]) => options.hasErrorDialogFactory)).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    await emit(ERROR_DIALOG, { callId: callId(0), requestId: 'r1', error: checkpointError });
+    await emit(ERROR_DIALOG, { callId: callId(1), requestId: 'r2', error: checkpointError });
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(mockNative.resolveErrorDialog.mock.calls).toEqual([
+      [{ requestId: 'r1', type: 'suppress' }],
+      [{ requestId: 'r2', type: 'useDefault' }],
+    ]);
+  });
+
+  it('overrides the registered factory for one call', async () => {
+    const appWide = jest.fn(() => ({ type: 'suppress' }));
+    RevenueCatUI.setErrorDialogFactory(appWide);
+    const local = jest.fn(() => ({ type: 'show', dialog: { message: 'Try again', primaryButtonTitle: 'OK' } }));
+    await RevenueCatUI.checkpoint('override', jest.fn(), { errorDialogFactory: local });
+    await emit(ERROR_DIALOG, { callId: callId(0), requestId: 'r1', error: checkpointError });
+    expect(local).toHaveBeenCalledWith(checkpointError);
+    expect(appWide).not.toHaveBeenCalled();
+    expect(mockNative.resolveErrorDialog).toHaveBeenCalledWith({
+      requestId: 'r1',
+      type: 'show',
+      message: 'Try again',
+      buttonTitle: 'OK',
+    });
+
+    await RevenueCatUI.checkpoint('inherit', jest.fn());
+    await emit(ERROR_DIALOG, { callId: callId(1), requestId: 'r2', error: checkpointError });
+    expect(appWide).toHaveBeenCalledWith(checkpointError);
+  });
+
   const request = async (errorDialogFactory: (error: unknown) => unknown) => {
     await RevenueCatUI.checkpoint('upgrade', jest.fn(), { errorDialogFactory });
     expect(mockNative.checkpoint).toHaveBeenCalledWith(expect.objectContaining({ hasErrorDialogFactory: true }));
@@ -310,24 +357,27 @@ describe('error dialog factory', () => {
     expect(mockNative.resolveErrorDialog).not.toHaveBeenCalled();
   });
 
-  it('does not answer after the checkpoint was removed', async () => {
+  it('ignores a late inherited factory result after removal and keeps other calls active', async () => {
     let resolveOutcome: (value: unknown) => void = () => undefined;
-    const remove = await RevenueCatUI.checkpoint('upgrade', jest.fn(), {
-      errorDialogFactory: () => new Promise((resolve) => (resolveOutcome = resolve)),
-    });
-    const [listener] = mockListeners.get(ERROR_DIALOG)!;
-    const pending = listener({ callId: callId(), requestId: 'r1', error: checkpointError });
+    RevenueCatUI.setErrorDialogFactory(() => new Promise((resolve) => (resolveOutcome = resolve)));
+    const remove = await RevenueCatUI.checkpoint('first', jest.fn());
+    const pending = emit(ERROR_DIALOG, { callId: callId(0), requestId: 'r1', error: checkpointError });
+    RevenueCatUI.setErrorDialogFactory(() => ({ type: 'useDefault' }));
+    await RevenueCatUI.checkpoint('second', jest.fn());
     await remove();
     resolveOutcome({ type: 'suppress' });
     await pending;
-    expect(mockNative.resolveErrorDialog).not.toHaveBeenCalled();
+    await emit(ERROR_DIALOG, { callId: callId(1), requestId: 'r2', error: checkpointError });
+    expect(mockNative.detachErrorDialogFactory.mock.calls).toEqual([[{ callId: callId(0) }]]);
+    expect(mockNative.resolveErrorDialog.mock.calls).toEqual([[{ requestId: 'r2', type: 'useDefault' }]]);
   });
 });
 
-it('accepts a presenter on the web implementation and still rejects checkpoints', async () => {
+it('accepts a presenter and error dialog factory on web and still rejects checkpoints', async () => {
   const { RevenueCatUIWeb } = await import('../purchases-capacitor-ui/src/web');
   const web = new RevenueCatUIWeb();
   expect(() => web.setPaywallPresenter(jest.fn())).not.toThrow();
+  expect(() => web.setErrorDialogFactory(() => ({ type: 'suppress' }))).not.toThrow();
   await expect(web.checkpoint('upgrade', jest.fn(), { paywallPresenter: jest.fn() })).rejects.toThrow(
     /native iOS or Android/,
   );

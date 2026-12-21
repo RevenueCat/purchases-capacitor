@@ -37,6 +37,9 @@ export interface CheckpointErrorDialog {
 }
 
 // @public
+export type CheckpointErrorDialogFactory = (error: CheckpointError) => CheckpointErrorDialogOutcome | Promise<CheckpointErrorDialogOutcome>;
+
+// @public
 export type CheckpointErrorDialogOutcome = {
     type: 'show';
     dialog: CheckpointErrorDialog;
@@ -52,7 +55,7 @@ export type CheckpointErrorKind = 'flowCouldNotBeShown' | 'flowActionFailed' | '
 // @public
 export interface CheckpointParams {
     customVariables?: Record<string, string | number | boolean>;
-    errorDialogFactory?: (error: CheckpointError) => CheckpointErrorDialogOutcome | Promise<CheckpointErrorDialogOutcome>;
+    errorDialogFactory?: CheckpointErrorDialogFactory | undefined;
     paywallPresenter?: PaywallPresenter | null;
     presentationMode?: FLOW_PRESENTATION_MODE;
 }
@@ -225,6 +228,7 @@ export interface RevenueCatUIPlugin {
     presentPaywall(options?: PresentPaywallOptions): Promise<PaywallResult>;
     presentPaywallIfNeeded(options: PresentPaywallIfNeededOptions): Promise<PaywallResult>;
     removeAllListeners(): Promise<void>;
+    setErrorDialogFactory(factory: CheckpointErrorDialogFactory | null): void;
     setMockWebResults?(options: {
         shouldMockWebResults: boolean;
     }): Promise<void>;

@@ -11,6 +11,7 @@ import { PAYWALL_RESULT } from '@revenuecat/purchases-typescript-internal-esm';
 import type {
   CheckpointError,
   CheckpointErrorDialog,
+  CheckpointErrorDialogFactory,
   CheckpointErrorDialogOutcome,
   CheckpointErrorKind,
   CheckpointParams,
@@ -264,7 +265,7 @@ async function checkCheckpointPresenterAndErrorDialogs(plugin: RevenueCatUIPlugi
   plugin.setPaywallPresenter(asyncPresenter);
   plugin.setPaywallPresenter(null);
 
-  const errorDialogFactory = (error: CheckpointError): CheckpointErrorDialogOutcome => {
+  const errorDialogFactory: CheckpointErrorDialogFactory = (error: CheckpointError): CheckpointErrorDialogOutcome => {
     const kind: CheckpointErrorKind = error.kind;
     const code: number = error.code;
     const message: string = error.message;
@@ -281,6 +282,7 @@ async function checkCheckpointPresenterAndErrorDialogs(plugin: RevenueCatUIPlugi
     errorDialogFactory: async (): Promise<CheckpointErrorDialogOutcome> => ({ type: 'useDefault' }),
   };
   const suppressing: CheckpointParams = { errorDialogFactory: () => ({ type: 'suppress' }) };
+  plugin.setErrorDialogFactory(errorDialogFactory);
   await (
     await plugin.checkpoint('upgrade', () => {}, params)
   )();
@@ -290,4 +292,8 @@ async function checkCheckpointPresenterAndErrorDialogs(plugin: RevenueCatUIPlugi
   await (
     await plugin.checkpoint('upgrade', () => {}, suppressing)
   )();
+  await (
+    await plugin.checkpoint('upgrade', () => {}, { errorDialogFactory: undefined })
+  )();
+  plugin.setErrorDialogFactory(null);
 }

@@ -138,7 +138,7 @@ try {
 Continue your app inside the callback passed as the second argument to `checkpoint()`.
 The callback runs at most once, when the checkpoint lets the user continue.
 It won't run if the user dismisses the flow, an error blocks it, or another
-checkpoint is already presenting. Errors are shown in native SDK dialogs.
+checkpoint is already presenting. The SDK shows its default error dialogs unless a factory is configured.
 
 `await RevenueCatUI.checkpoint(...)` waits for setup and returns `remove`. Setup errors
 reject the promise. Call `await remove()` when the screen closes to stop listening for the
@@ -152,6 +152,25 @@ contains `obtainedEntitlements` (each with `entitlementInfo`) and `obtainedProdu
 active entitlements. It includes access held before the checkpoint and access obtained during
 the flow. Inactive or missing entitlements return `false`. The helper reads the embedded
 customer snapshot without fetching fresh customer information or changing the result.
+
+#### App-wide checkpoint error dialogs
+
+Use the experimental `RevenueCatUI.setErrorDialogFactory()` API to set a default for explicit
+`checkpoint()` calls.
+
+```typescript
+RevenueCatUI.setErrorDialogFactory(() => ({
+  type: 'show',
+  dialog: { message: 'Please try again.', primaryButtonTitle: 'OK' },
+}));
+```
+
+Omit `errorDialogFactory` or pass `undefined` to inherit the app-wide factory. Pass a
+`CheckpointErrorDialogFactory` in the call options to override it.
+
+Call `RevenueCatUI.setErrorDialogFactory(null)` to clear the app-wide factory. A factory can
+return `show`, `useDefault`, or `suppress`, directly or through a promise. Throwing,
+rejecting, or returning an invalid outcome uses the SDK's default dialog.
 
 ## Demo
 

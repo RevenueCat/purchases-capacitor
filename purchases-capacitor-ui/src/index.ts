@@ -5,6 +5,7 @@ import type { PurchasesError } from '@revenuecat/purchases-typescript-internal-e
 
 import type {
   CheckpointError,
+  CheckpointErrorDialogFactory,
   CheckpointErrorDialogOutcome,
   CheckpointParams,
   CheckpointResult,
@@ -321,6 +322,7 @@ async function presentWithListenerSupport(
 const checkpointCallIdPrefix = `${Date.now()}-${Math.random()}`;
 let nextCheckpointCallId = 0;
 let globalPaywallPresenter: PaywallPresenter | null = null;
+let globalErrorDialogFactory: CheckpointErrorDialogFactory | null = null;
 
 const warnCheckpoint = (message: string) => (error: unknown) => console.warn(`[RevenueCatUI] ${message}`, error);
 
@@ -358,7 +360,7 @@ const RevenueCatUI: RevenueCatUIPlugin = {
     }
     const callId = `${checkpointCallIdPrefix}-${++nextCheckpointCallId}`;
     const paywallPresenter = params.paywallPresenter === undefined ? globalPaywallPresenter : params.paywallPresenter;
-    const { errorDialogFactory } = params;
+    const errorDialogFactory = params.errorDialogFactory ?? globalErrorDialogFactory;
     let active = true;
     let detached = false;
     let activePaywallRequestId: string | null = null;
@@ -441,7 +443,7 @@ const RevenueCatUI: RevenueCatUIPlugin = {
         callId,
         ...(params.customVariables !== undefined ? { customVariables: params.customVariables } : {}),
         presentationMode: params.presentationMode ?? FLOW_PRESENTATION_MODE.DEFAULT,
-        hasErrorDialogFactory: errorDialogFactory !== undefined,
+        hasErrorDialogFactory: errorDialogFactory != null,
         useCustomPresenter: paywallPresenter != null,
       });
     } catch (error) {
@@ -467,6 +469,10 @@ const RevenueCatUI: RevenueCatUIPlugin = {
 
   setPaywallPresenter(presenter: PaywallPresenter | null): void {
     globalPaywallPresenter = presenter;
+  },
+
+  setErrorDialogFactory(factory: CheckpointErrorDialogFactory | null): void {
+    globalErrorDialogFactory = factory;
   },
 
   async presentPaywall(options?: PresentPaywallOptions): Promise<PaywallResult> {

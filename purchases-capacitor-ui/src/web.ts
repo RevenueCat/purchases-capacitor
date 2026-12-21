@@ -3,6 +3,7 @@ import type { PluginListenerHandle } from '@capacitor/core';
 import { PAYWALL_RESULT } from '@revenuecat/purchases-typescript-internal-esm';
 
 import type {
+  CheckpointErrorDialogFactory,
   CheckpointParams,
   CheckpointResult,
   PaywallPresenter,
@@ -37,6 +38,14 @@ export class RevenueCatUIWeb extends WebPlugin implements RevenueCatUIPlugin {
    * @experimental This API is experimental and may be changed or removed in a future release.
    */
   setPaywallPresenter(_presenter: PaywallPresenter | null): void {
+    return;
+  }
+
+  /**
+   * Allows shared checkpoint configuration code to run on web.
+   * @experimental This API is experimental and may be changed or removed in a future release.
+   */
+  setErrorDialogFactory(_factory: CheckpointErrorDialogFactory | null): void {
     return;
   }
 

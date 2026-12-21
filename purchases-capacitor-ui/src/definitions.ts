@@ -80,14 +80,12 @@ export interface CheckpointParams {
   /** How to present the flow. Defaults to FLOW_PRESENTATION_MODE.DEFAULT. */
   presentationMode?: FLOW_PRESENTATION_MODE;
   /**
-   * Chooses custom dialog content, the SDK's default dialog, or no dialog for each error,
-   * including synchronization errors after a custom paywall presenter completes.
-   * May return a promise. The SDK waits for the result; a pending promise delays error handling.
-   * Throwing, rejecting, or returning an invalid outcome uses the SDK's default dialog.
+   * Overrides the app-wide error dialog factory for this checkpoint. Omit this option or
+   * pass `undefined` to inherit the app-wide factory.
    *
    * @experimental This API is experimental and may be changed or removed in a future release.
    */
-  errorDialogFactory?: (error: CheckpointError) => CheckpointErrorDialogOutcome | Promise<CheckpointErrorDialogOutcome>;
+  errorDialogFactory?: CheckpointErrorDialogFactory | undefined;
   /**
    * Overrides the global presenter. Use `undefined` for the global default or `null` for the SDK presenter.
    *
@@ -104,7 +102,7 @@ export interface RevenueCatUIPlugin {
    * Continue your app inside the callback passed as the second argument.
    * The callback runs at most once, when the checkpoint lets the user continue.
    * It is not called if the user dismisses the flow, an error blocks it, or another checkpoint is already presenting.
-   * The native SDK shows errors in its own dialogs.
+   * The native SDK handles error dialogs using the factory selected for this call, if any.
    *
    * Await this method to finish setup and receive a function that stops listening for the callback.
    * Call that function when the screen closes. It is safe to call more than once.
@@ -114,7 +112,7 @@ export interface RevenueCatUIPlugin {
    *
    * @param identifier - Checkpoint identifier configured in the RevenueCat dashboard.
    * @param onPassed - Callback to continue the app, with customer information and any completed flow result.
-   * @param params - Optional custom variables and presentation mode.
+   * @param params - Optional custom variables, presentation mode, and per-call overrides.
    * @returns A promise that resolves after setup with an async function to stop listening for the callback.
    */
   checkpoint(
@@ -134,6 +132,16 @@ export interface RevenueCatUIPlugin {
    * @param presenter - The presenter to use, or null for the SDK presenter.
    */
   setPaywallPresenter(presenter: PaywallPresenter | null): void;
+
+  /**
+   * Sets or replaces the app-wide error dialog factory for explicit `checkpoint()` calls.
+   * Pass `null` to clear it. Each checkpoint captures its factory when called, so changes
+   * affect only future calls. Use `CheckpointParams.errorDialogFactory` to override it.
+   *
+   * @experimental This API is experimental and may be changed or removed in a future release.
+   * @param factory - The factory to use, or null to restore the SDK's default dialogs.
+   */
+  setErrorDialogFactory(factory: CheckpointErrorDialogFactory | null): void;
 
   /**
    * Presents a paywall configured in the RevenueCat dashboard.
@@ -386,7 +394,7 @@ export interface PaywallResult {
 export type CheckpointErrorKind = 'flowCouldNotBeShown' | 'flowActionFailed' | 'flowResultSyncFailed';
 
 /**
- * A checkpoint error passed to {@link CheckpointParams.errorDialogFactory}.
+ * A checkpoint error passed to a {@link CheckpointErrorDialogFactory}.
  *
  * @experimental This API is experimental and may be changed or removed in a future release.
  */
@@ -418,6 +426,18 @@ export interface CheckpointErrorDialog {
  */
 export type CheckpointErrorDialogOutcome =
   { type: 'show'; dialog: CheckpointErrorDialog } | { type: 'useDefault' } | { type: 'suppress' };
+
+/**
+ * Chooses custom dialog content, the SDK's default dialog, or no dialog for each checkpoint
+ * error, including synchronization errors after a custom paywall presenter completes.
+ * The SDK waits for the result. Throwing, rejecting, or returning an invalid outcome
+ * uses the SDK's default dialog.
+ *
+ * @experimental This API is experimental and may be changed or removed in a future release.
+ */
+export type CheckpointErrorDialogFactory = (
+  error: CheckpointError,
+) => CheckpointErrorDialogOutcome | Promise<CheckpointErrorDialogOutcome>;
 
 /**
  * How an app-owned checkpoint paywall presentation ended.
