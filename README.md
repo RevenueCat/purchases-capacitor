@@ -1455,12 +1455,12 @@ The VirtualCurrencies object contains all the virtual currencies associated to t
 The VirtualCurrency object represents information about a virtual currency in the app.
 Use this object to access information about a virtual currency, such as its current balance.
 
-| Prop                    | Type                        | Description                                                             |
-| ----------------------- | --------------------------- | ----------------------------------------------------------------------- |
-| **`balance`**           | <code>number</code>         | The virtual currency's balance.                                         |
-| **`name`**              | <code>string</code>         | The virtual currency's name.                                            |
-| **`code`**              | <code>string</code>         | The virtual currency's code.                                            |
-| **`serverDescription`** | <code>string \| null</code> | The virtual currency's description defined in the RevenueCat dashboard. |
+| Prop                    | Type                        | Description                                                                                                                        |
+| ----------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **`balance`**           | <code>number</code>         | The virtual currency's balance. The maximum supported balance is 2,000,000,000 (two billion). Negative balances are not supported. |
+| **`name`**              | <code>string</code>         | The virtual currency's name.                                                                                                       |
+| **`code`**              | <code>string</code>         | The virtual currency's code.                                                                                                       |
+| **`serverDescription`** | <code>string \| null</code> | The virtual currency's description defined in the RevenueCat dashboard.                                                            |
 
 
 #### CustomerInfo
