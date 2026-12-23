@@ -61,6 +61,8 @@ lane :bump do |options|
     hybrid_common_version: phc_version
   )
   commit_current_changes(commit_message: 'Update VERSIONS.md')
+  update_maestro_test_app_lockfile
+  commit_current_changes(commit_message: 'Update the Maestro test app lockfile')
   Dir.chdir(get_root_folder) do
     sh("test -f yarn.lock && yarn install --frozen-lockfile --ignore-scripts && yarn build")
   end
@@ -273,6 +275,7 @@ lane :update_hybrid_common do |options|
     Dir.chdir(File.expand_path('purchases-capacitor-ui', get_root_folder)) do
       sh("yarn install")
     end
+    update_maestro_test_app_lockfile
     git_status = sh("git status --porcelain", log: true, error_callback: ->(_) {})
     if git_status.lines.length > 0
       commit_current_changes(commit_message: 'Update lockfiles')
@@ -286,6 +289,13 @@ lane :update_hybrid_common do |options|
       github_token: ENV["GITHUB_TOKEN"], repo_name: internal_repo_name,
       base_branch: 'main', merge_method: 'SQUASH'
     )
+  end
+end
+
+# npm keeps a local package's lockfile entry, version and dependencies included, until that package is named in an install.
+def update_maestro_test_app_lockfile
+  Dir.chdir(File.expand_path('e2e-tests/MaestroTestApp', get_root_folder)) do
+    sh("npm install --package-lock-only @revenuecat/purchases-capacitor@file:../.. @revenuecat/purchases-capacitor-ui@file:../../purchases-capacitor-ui")
   end
 end
 
@@ -316,9 +326,7 @@ lane :build_maestro_test_app do |options|
     sh("test -f yarn.lock && yarn install --frozen-lockfile --ignore-scripts && yarn build")
   end
   Dir.chdir(File.expand_path('e2e-tests/MaestroTestApp', get_root_folder)) do
-    # npm doesn't refresh the packed copies of the local packages when their sources change.
-    sh("rm -rf node_modules/@revenuecat")
-    sh("npm install")
+    sh("npm ci --ignore-scripts")
     sh("npm run build")
     sh("npx cap sync #{platform}")
     if platform == "ios"
