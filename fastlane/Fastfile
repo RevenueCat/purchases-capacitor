@@ -61,7 +61,9 @@ lane :bump do |options|
     hybrid_common_version: phc_version
   )
   commit_current_changes(commit_message: 'Update VERSIONS.md')
-  sh("yarn && yarn build")
+  Dir.chdir(get_root_folder) do
+    sh("test -f yarn.lock && yarn install --frozen-lockfile --ignore-scripts && yarn build")
+  end
   git_status = sh("git status --porcelain", log: true, error_callback: ->(_) {})
   dirty_repo = git_status.lines.length > 0
   if dirty_repo
@@ -188,10 +190,10 @@ end
 desc "Build purchase tester"
 lane :build_purchase_tester do |options|
   Dir.chdir(get_root_folder) do
-    sh("yarn install --frozen-lockfile && yarn build")
+    sh("test -f yarn.lock && yarn install --frozen-lockfile --ignore-scripts && yarn build")
   end
   Dir.chdir(File.expand_path('purchases-capacitor-ui', get_root_folder)) do
-    sh("yarn install --frozen-lockfile && yarn build")
+    sh("test -f yarn.lock && yarn install --frozen-lockfile --ignore-scripts && yarn build")
   end
   Dir.chdir(File.expand_path('example/purchase-tester', get_root_folder)) do
     # npm doesn't refresh the packed copies of the local packages when their sources change.
@@ -308,10 +310,10 @@ lane :build_maestro_test_app do |options|
   UI.user_error!("Missing or invalid `platform` option (use ios or android)") unless %w[ios android].include?(platform)
 
   Dir.chdir(get_root_folder) do
-    sh("yarn install --frozen-lockfile && yarn build")
+    sh("test -f yarn.lock && yarn install --frozen-lockfile --ignore-scripts && yarn build")
   end
   Dir.chdir(File.expand_path('purchases-capacitor-ui', get_root_folder)) do
-    sh("yarn install --frozen-lockfile && yarn build")
+    sh("test -f yarn.lock && yarn install --frozen-lockfile --ignore-scripts && yarn build")
   end
   Dir.chdir(File.expand_path('e2e-tests/MaestroTestApp', get_root_folder)) do
     # npm doesn't refresh the packed copies of the local packages when their sources change.
