@@ -94,6 +94,6 @@
     }
   },
   "dependencies": {
-    "@revenuecat/purchases-typescript-internal-esm": "22.2.1"
+    "@revenuecat/purchases-typescript-internal-esm": "22.4.0"
   }
 }
