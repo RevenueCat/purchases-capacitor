@@ -92,7 +92,7 @@ public class PurchasesPlugin: CAPPlugin, PurchasesDelegate, CAPBridgedPlugin {
         CAPPluginMethod(name: "trackCustomPaywallImpression", returnType: CAPPluginReturnPromise),
     ]
     private let platformFlavor = "capacitor"
-    private let platformVersion = "15.5.1"
+    private let platformVersion = "15.5.2"
 
     private let customerInfoKey = "customerInfo"
     private let transactionKey = "transaction"
