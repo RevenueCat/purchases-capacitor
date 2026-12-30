@@ -582,10 +582,15 @@ public class PurchasesPlugin: CAPPlugin, PurchasesDelegate, CAPBridgedPlugin {
 
     @objc func presentCodeRedemptionSheet(_ call: CAPPluginCall) {
         guard self.rejectIfPurchasesNotConfigured(call) else { return }
+        #if targetEnvironment(macCatalyst)
+        NSLog("[Purchases] Warning: tried to present the code redemption sheet, but it's not supported on Mac Catalyst")
+        call.unavailable("presentCodeRedemptionSheet is not supported on Mac Catalyst.")
+        #else
         if #available(iOS 14.0, *) {
             CommonFunctionality.presentCodeRedemptionSheet()
         }
         call.resolve()
+        #endif
     }
 
     @objc func setProxyURL(_ call: CAPPluginCall) {
